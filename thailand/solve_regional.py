@@ -32,7 +32,7 @@ import pypsa
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "thailand"))
-from solve_thailand import add_ocgt, load_config, pe  # noqa: E402
+from solve_thailand import add_ocgt, cap_availability, load_config, pe  # noqa: E402
 
 PE_EXTRA_FUNCTIONALITY = pe.extra_functionality  # restored before every solve (the 2050 CO2 cap wraps it)
 
@@ -104,6 +104,9 @@ SCENARIOS = {
     # block C: weather years 2020 (dry) and 2025 (wet), ISO and REG, CAP world 2037; same 15 nodes (custom busmap)
     **{f"C_{t}_CAP_2037_w{y}": dict(BASE, run=f"REG2037_w{y}", limits=LIMITS["CAP"], trade=t, weather=y)
        for t in ["ISO", "REG"] for y in [2020, 2025]},
+    # test of the planned 2050 capacities against the 19.1 Mt value (Chapter 6 of the thesis): PLAN world with the cap
+    "TEST_ISO_PLAN_2050_CO2": dict(BASE, horizon="2050", cost_year="2050", limits="data/thailand/agg_p_nom_minmax_REG_PLAN_2050.csv",
+                                   trade="ISO", co2_cap=True),
     # regional 2022 calibration: observed fleet and demand, no investment, no capacity-limit constraint
     "CAL2022": dict(BASE, limits="data/thailand/agg_p_nom_minmax_REG_CAP_2037.csv", calib=True),
 }
@@ -600,6 +603,7 @@ def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, cal
     pe.extra_functionality = PE_EXTRA_FUNCTIONALITY
 
     n = pypsa.Network(ROOT / f"networks/{run}/elec_s_{clusters}_ec_lcopt_CCL.nc")
+    print("hourly availability values above 1 capped:", cap_availability(n))
     print("dropped Borneo:", drop_borneo(n))
     print("connected isolated nodes:", connect_isolated(n))
     n.determine_network_topology()

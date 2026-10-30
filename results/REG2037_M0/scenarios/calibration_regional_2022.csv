@@ -1,12 +1,12 @@
 country,item,model_TWh,observed_TWh,diff_TWh,diff_pct
-TH,Gas,113.71,114.64,-0.93,-0.82
+TH,Gas,118.95,114.64,4.31,3.76
 TH,Coal and lignite,36.18,35.52,0.66,1.85
 TH,Hydro,5.51,6.6,-1.09,-16.44
 TH,Solar,5.04,5.03,0.01,0.28
-TH,Wind,2.21,2.99,-0.78,-26.05
+TH,Wind,2.22,2.99,-0.77,-25.74
 TH,Bioenergy,13.92,13.86,0.06,0.46
 TH,Oil and other,0.0,1.73,-1.73,-100.0
-TH,Net imports,35.42,33.4,2.02,6.05
+TH,Net imports,30.16,33.4,-3.24,-9.69
 LA,Gas,0.0,0.0,0.0,
 LA,Coal and lignite,11.53,12.18,-0.65,-5.35
 LA,Hydro,34.11,38.74,-4.63,-11.95
@@ -23,11 +23,11 @@ KH,Wind,0.0,0.0,0.0,
 KH,Bioenergy,0.0,0.01,-0.01,
 KH,Oil and other,0.0,0.35,-0.35,
 KH,Net imports,0.24,4.8,-4.56,-95.05
-MY,Gas,49.06,48.46,0.6,1.24
+MY,Gas,43.8,48.46,-4.66,-9.61
 MY,Coal and lignite,74.69,72.23,2.46,3.4
 MY,Hydro,6.36,7.05,-0.69,-9.84
 MY,Solar,2.42,2.87,-0.45,-15.68
 MY,Wind,0.0,0.0,0.0,
 MY,Bioenergy,0.0,,,
 MY,Oil and other,0.0,,,
-MY,Net imports,-1.93,,,
+MY,Net imports,3.33,,,
