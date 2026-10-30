@@ -29,7 +29,7 @@ TRADE = {"ISO": "#86b6ef", "BIL": "#2a78d6", "REG": "#104281"}  # ordinal: more 
 TRADE_LABEL = {"ISO": "ISO (contracts only)", "BIL": "BIL (existing ties)", "REG": "REG (expanded corridors)"}
 INK, MUTED, GRID, LAND = "#0b0b0b", "#52514e", "#e4e3df", "#f1f0ec"
 HALO = [pe.withStroke(linewidth=2.2, foreground="white")]  # keeps map labels legible over lines
-COUNTRY_NAME = {"TH": "Thailand", "LA": "Laos", "KH": "Cambodia", "MY": "Peninsular\nMalaysia"}
+COUNTRY_NAME = {"TH": "Thailand", "LA": "Lao PDR", "KH": "Cambodia", "MY": "Peninsular\nMalaysia"}
 
 plt.rcParams.update({
     "pdf.fonttype": 42, "ps.fonttype": 42, "mathtext.fontset": "stix",
@@ -246,7 +246,7 @@ def fig4_drought_week():
     save(fig, "fig4_drought_week")
 
 
-CORRIDORS = {"Laos → Thailand": [("LA", "TH", 1)], "Laos → Cambodia": [("KH", "LA", -1)],
+CORRIDORS = {"Lao PDR → Thailand": [("LA", "TH", 1)], "Lao PDR → Cambodia": [("KH", "LA", -1)],
              "Cambodia → Thailand": [("KH", "TH", 1)], "Malaysia → Thailand": [("MY", "TH", 1), ("TH", "MY", -1)]}
 LINE_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # categorical slots 1-4, adjacent-pair validated
 

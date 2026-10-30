@@ -18,7 +18,7 @@ PAPER = Path(os.environ.get("PAPER_DIR", ROOT / "paper_outputs_P2"))
 sys.path.insert(0, str(ROOT / "thailand"))
 import solve_regional as sr  # noqa: E402
 
-COUNTRY = {"TH": "Thailand", "LA": "Laos", "KH": "Cambodia", "MY": "Peninsular Malaysia"}
+COUNTRY = {"TH": "Thailand", "LA": "Lao PDR", "KH": "Cambodia", "MY": "Peninsular Malaysia"}
 
 
 def write(name, lines):
@@ -27,8 +27,13 @@ def write(name, lines):
     print("wrote", PAPER / f"tables/{name}.tex")
 
 
+def minus(text):
+    """Typeset a leading minus sign as a proper minus in LaTeX."""
+    return "$-$" + text[1:] if text.startswith("-") else text
+
+
 def num(v, fmt="{:.1f}"):
-    return "--" if pd.isna(v) else fmt.format(v)
+    return "--" if pd.isna(v) else minus(fmt.format(v))
 
 
 def calibration_table():
@@ -108,7 +113,7 @@ def results_table():
         lines += [r"\midrule", f"\\multicolumn{{7}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\"]
         for lab, where, key, fmt in RESULT_ROWS:
             vals = [value(r, pat.format(t=t, y=y), where, key) for y in ["2037", "2050"] for t in ["ISO", "BIL", "REG"]]
-            lines.append(lab + " & " + " & ".join(fmt.format(v) for v in vals) + r" \\")
+            lines.append(lab + " & " + " & ".join(minus(fmt.format(v)) for v in vals) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_results", lines)
 
@@ -123,7 +128,7 @@ def weather_table():
              r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}", r" & ISO & REG & ISO & REG & ISO & REG \\", r"\midrule"]
     for lab, where, key, fmt in rows:
         vals = [value(r, pat.format(t=t), where, key) for pat in runs.values() for t in ["ISO", "REG"]]
-        lines.append(lab + " & " + " & ".join(fmt.format(v) for v in vals) + r" \\")
+        lines.append(lab + " & " + " & ".join(minus(fmt.format(v)) for v in vals) + r" \\")
     vot = [value(r, runs[y].format(t="ISO"), "REGION", RESULT_ROWS[0][2]) - value(r, runs[y].format(t="REG"), "REGION", RESULT_ROWS[0][2])
            for y in runs]
     lines.append(r"Value of trade, ISO $-$ REG (bn EUR/yr) & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{v:.2f}}}" for v in vot) + r" \\")
@@ -135,7 +140,7 @@ def limits_table():
     """Table A1: upper capacity limits (GW) by country, world and year, from the limit files; hydropower fleets fixed."""
     import pypsa
 
-    techs = [("solar", "Solar PV"), ("onwind", "Onshore wind"), ("CCGT", "Gas$^b$"), ("biomass", "Biomass"),
+    techs = [("solar", "Solar PV"), ("onwind", "Onshore wind"), ("CCGT", "Gas$^a$"), ("biomass", "Biomass"),
              ("nuclear", "Nuclear"), ("battery", "Battery power")]
     cols = [(w, y) for y in ["2037", "2050"] for w in ["PLAN", "CAP"]]
     lim = {c: pd.read_csv(ROOT / f"data/thailand/agg_p_nom_minmax_REG_{w}_{y}.csv", skiprows=3, header=None,
@@ -160,7 +165,7 @@ def limits_table():
             lines.append(f"{COUNTRY[c] if first else ''} & {lab} & " + " & ".join(cells) + r" \\")
             first = False
         h50 = [hyd37.get(c, 0) if c == "TH" else sr.HYDRO_GW_2050[w][c] for w, _ in cols[2:]]
-        lines.append(f" & Hydropower$^c$ & {hyd37.get(c, 0):.1f} & {hyd37.get(c, 0):.1f} & {h50[0]:.1f} & {h50[1]:.1f} \\\\")
+        lines.append(f" & Hydropower$^b$ & {hyd37.get(c, 0):.1f} & {hyd37.get(c, 0):.1f} & {h50[0]:.1f} & {h50[1]:.1f} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_limits", lines)
 
