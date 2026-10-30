@@ -1,0 +1,19 @@
+# P2 block C overlay: regional 2037 network with ERA5 2025 weather (demand held at the 2022 shape, re-dated).
+# Use with:  snakemake --configfile config_REG2037_M0.yaml config_REG2037_w2025.yaml ...
+# Clustering reuses the REG2037_M0 busmap (data/custom_busmap_elec_s_15.csv) so that all weather years have the same nodes.
+run:
+  name: "REG2037_w2025"
+snapshots:
+  start: "2025-01-01"
+  end: "2026-01-01"
+load_options:
+  weather_year: 2025      # data/ssp2-2.6/2037/era5_2025/Asia.csv (TH, KH, MY; thailand/build_regional_demand_weather.py)
+enable:
+  custom_busmap: true
+atlite:
+  cutouts:
+    cutout-2025-era5-REG:
+      module: era5
+      dx: 0.3
+      dy: 0.3
+  default: cutout-2025-era5-REG

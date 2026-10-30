@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this model or data, please cite the paper and PyPSA-Earth."
+title: "Regional PyPSA-Earth model of Thailand, Lao PDR, Cambodia and Peninsular Malaysia: cross-border trade, batteries and demand flexibility"
+authors:
+  - family-names: Ilyas
+    given-names: Muhammad
+    orcid: "https://orcid.org/0009-0003-0793-7795"
+    affiliation: "International College of Digital Innovation, Chiang Mai University"
+  - family-names: Suyaroj
+    given-names: Naret
+    affiliation: "International College of Digital Innovation, Chiang Mai University"
+  - family-names: Kuensaen
+    given-names: Chakrapong
+    affiliation: "International College of Digital Innovation, Chiang Mai University"
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/milyas009/pypsa-earth-thailand-regional"

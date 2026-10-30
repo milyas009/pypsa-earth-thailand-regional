@@ -1,0 +1,45 @@
+# P2 feasibility (M0) overlay: Thailand + Laos, Cambodia, peninsular Malaysia, 2037, weather 2022.
+# Use with:  snakemake --configfile config_REG2037_M0.yaml ...   (applied on top of config.yaml)
+# Purpose: check that the regional network builds, all nodes are connected, data exist, and solve time.
+run:
+  name: "REG2037_M0"
+
+countries: ["TH", "LA", "KH", "MY"]
+
+# Malaysia split into the peninsula and Borneo (GADM level-1 states, same split as PyPSA-ASEAN);
+# Borneo is not connected to the peninsula and is removed before solving.
+subregion:
+  method: gadm
+  apply_on: ["simplify_network", "cluster_network"]
+  define_by_gadm:
+    MY_Peninsular: [MY.1_1, MY.2_1, MY.3_1, MY.4_1, MY.6_1, MY.7_1, MY.8_1, MY.9_1, MY.10_1, MY.11_1, MY.12_1, MY.15_1, MY.16_1]
+    MY_Borneo: [MY.5_1, MY.13_1, MY.14_1]
+
+scenario:
+  clusters: [15]
+
+cluster_options:
+  aggregation_strategies:
+    lines:
+      country: first   # parallel cross-border lines carry different country labels; keep one (label only)
+  focus_weights:       # weights are split equally between a country's separate sub-networks; these values give
+                       # Thailand 6 nodes (as in P1), Laos 3, Cambodia 2, peninsula 2, Borneo 2 (dropped later)
+    TH: 0.60
+    LA: 0.12
+    KH: 0.10
+    MY_Peninsular: 0.09
+    MY_Borneo: 0.09
+
+# automatic augmentation creates unrealistic cross-border/undersea lines in a regional model;
+# isolated nodes are connected explicitly in the regional solve script instead
+augmented_line_connection:
+  add_to_snakefile: false
+
+electricity:
+  # database plants for the neighbours; Thailand only from the custom list (it is coded "TH", the database uses
+  # "Thailand" at filter time, see scripts/build_powerplants.py). Hongsa is kept only in Laos (database entry).
+  powerplants_filter: (DateOut >= 2037 or DateOut != DateOut) and (DateIn <= 2037 or DateIn != DateIn) and Country != 'Thailand'
+  custom_powerplants:
+    filepaths:
+    - data/thailand/custom_powerplants_TH_regional.csv
+    method: merge

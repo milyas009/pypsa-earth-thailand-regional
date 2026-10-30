@@ -1,0 +1,8 @@
+networks/
+resources/
+cutouts/
+paper_outputs/
+*.nc
+__pycache__/
+.DS_Store
+paper_outputs_P2/
