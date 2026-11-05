@@ -1,0 +1,16 @@
+# P3 overlay: regional network with ERA5 2023 weather, used only for the renewable profiles (no solve).
+# Written by thailand/p3_build_profiles.py; same pattern as config_REG2037_w2020.yaml (P2).
+run:
+  name: "REG2037_w2023"
+snapshots:
+  start: "2023-01-01"
+  end: "2024-01-01"
+enable:
+  custom_busmap: true
+atlite:
+  cutouts:
+    cutout-2023-era5-REG:
+      module: era5
+      dx: 0.3
+      dy: 0.3
+  default: cutout-2023-era5-REG

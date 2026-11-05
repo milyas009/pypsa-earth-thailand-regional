@@ -69,6 +69,11 @@ WEATHER_HYDRO = {
     2020: {"TH": 4.54 / 6.60, "LA": (28.51 / 8.02) / (38.74 / 9.65), "KH": 3.86 / 5.90, "MY": (27.30 / 6.19) / (31.78 / 6.23)},
     2025: {"TH": 7.62 / 6.60, "LA": 26.4 / 22.9, "KH": (5.31 / 1.80) / (5.90 / 1.33), "MY": (35.24 / 6.27) / (31.78 / 6.23)},
 }
+# Drought years of P3 (C1 conference paper): the same ratios, computed by thailand/p3_extract.py (results/P3/hydro_ratios.csv;
+# its 2020 and 2025 rows reproduce the values above)
+_P3_RATIOS = pd.read_csv(ROOT / "results/P3/hydro_ratios.csv", index_col=0)
+WEATHER_HYDRO.update({y: _P3_RATIOS.loc[y].to_dict() for y in [2016, 2024]})
+DROUGHT_YEARS = [2016, 2024]  # P3: 2016 driest hydrology of 2016-2025; 2024 longest solar-wind drought and largest Thai deficit
 TH_HYDRO_INFLOW_2022_TWH = 8.169  # Thai reservoir inflow + run-of-river potential in the REG2037_M0 network (weather 2022)
 
 # Trade cases (PLAN.md section 5). REG: maximum transfer capacity per corridor (MW) and annualised cost from the
@@ -80,6 +85,35 @@ REG_MAX_MW = {
     ("MY", "TH"): 80,    # AC tie unchanged; the HVDC link may grow to 1,043 MW (AIMS upgraded link, 2030)
 }
 MY_TH_HVDC_MAX_MW = 1043
+
+# P4 parameters (LITERATURE.md): H on the MW base, Wogrin et al. 2020 (CCGT, OCGT) and Mehigan et al. 2020 (others);
+# minimum stable generation Mehigan et al. 2020 Table 4 (oil: Schill et al. 2017 "other steam"); Thai sensitivity IEA
+# 2021 Table 2.4 (existing CCGT 60%, coal 45%). Largest single unit BLCP 717 MW; sensitivity: Xayaburi export 1,225 MW.
+# Minimum inertia for RoCoF 1 Hz/s at 50 Hz: 25 x largest in-feed (Mehigan Table 5). Reserve: 100% of the largest in-feed
+# (EirGrid tertiary); high case adds 6% of load, 12% of wind, 15% of solar (IEA 2018, linear sum = upper bound of their
+# geometric sum). SNSP 75% (EirGrid). Grid-forming batteries: H 10 s on rated power, +6.25% investment (Wogrin Table 4).
+P4_H = {"CCGT": 4.0, "OCGT": 2.5, "coal": 5.33, "lignite": 5.33, "hydro": 4.67, "PHS": 4.67, "ror": 4.10, "biomass": 4.07,
+        "nuclear": 4.83, "oil": 2.25}
+P4_MIN = {"CCGT": 0.40, "OCGT": 0.20, "coal": 0.30, "lignite": 0.30, "hydro": 0.10, "PHS": 0.10, "ror": 0.10, "biomass": 0.30,
+          "nuclear": 0.50, "oil": 0.38}
+P4_MIN_THAI = {**P4_MIN, "CCGT": 0.60, "coal": 0.45, "lignite": 0.45}
+P4_C, P4_C_HIGH = 717.0, 1225.0
+_R = dict(contingency=P4_C, load=0.0, wind=0.0, solar=0.0)
+_RSI = dict(H=P4_H, min_stable=P4_MIN, E_min=25 * P4_C, reserve=_R, snsp=0.75)
+P4_VARIANTS = {
+    "I": dict(H=P4_H, min_stable=P4_MIN, E_min=25 * P4_C),
+    "R": dict(H=P4_H, min_stable=P4_MIN, reserve=_R),
+    "S": dict(H=P4_H, min_stable=P4_MIN, snsp=0.75),
+    "RSI": _RSI,
+    "RSIG": {**_RSI, "gfm": dict(H=10.0, cost_premium=0.0625)},
+    "S65": dict(H=P4_H, min_stable=P4_MIN, snsp=0.65),
+    "S85": dict(H=P4_H, min_stable=P4_MIN, snsp=0.85),
+    "RSI-thai": {**_RSI, "min_stable": P4_MIN_THAI},
+    "RSI-C1225": {**_RSI, "E_min": 25 * P4_C_HIGH, "reserve": dict(_R, contingency=P4_C_HIGH)},
+    "RSI-Rhigh": {**_RSI, "reserve": dict(_R, load=0.06, wind=0.12, solar=0.15)},
+    # robustness of (I): hydro gets no credit for inertia (H = 0), so the minimum must come from thermal plants
+    "I-nohydro": dict(H={**P4_H, "hydro": 0.0, "PHS": 0.0, "ror": 0.0}, min_stable=P4_MIN, E_min=25 * P4_C),
+}
 
 BASE = dict(run="REG2037_M0", clusters=15, horizon="2037", cost_year="2035", overlay="config_REG2037_M0.yaml")
 LIMITS = {"PLAN": "data/thailand/agg_p_nom_minmax_REG_PLAN_2037.csv", "CAP": "data/thailand/agg_p_nom_minmax_REG_CAP_2037.csv"}
@@ -104,6 +138,27 @@ SCENARIOS = {
     # block C: weather years 2020 (dry) and 2025 (wet), ISO and REG, CAP world 2037; same 15 nodes (custom busmap)
     **{f"C_{t}_CAP_2037_w{y}": dict(BASE, run=f"REG2037_w{y}", limits=LIMITS["CAP"], trade=t, weather=y)
        for t in ["ISO", "REG"] for y in [2020, 2025]},
+    # C1: drought years, re-optimised (as block C) and stress test (E): the capacities optimised for the 2022 weather
+    # (block A, CAP world) are fixed and operated in the drought year, with load shedding at 100,000 EUR/MWh
+    **{f"C_{t}_CAP_2037_w{y}": dict(BASE, run=f"REG2037_w{y}", limits=LIMITS["CAP"], trade=t, weather=y)
+       for t in ["ISO", "REG"] for y in DROUGHT_YEARS},
+    **{f"E_{t}_CAP_2037_w{y}": dict(BASE, run=f"REG2037_w{y}", limits=LIMITS["CAP"], trade=t, weather=y,
+                                    fixed=f"results/REG2037_M0/scenarios/A_{t}_CAP_2037.nc")
+       for t in ["ISO", "REG"] for y in [2020, 2025] + DROUGHT_YEARS},
+    # check of block E: the design operated in its own weather year must reproduce the operating cost of block A
+    **{f"E_{t}_CAP_2037_w2022": dict(BASE, limits=LIMITS["CAP"], trade=t, fixed=f"results/REG2037_M0/scenarios/A_{t}_CAP_2037.nc")
+       for t in ["ISO", "REG"]},
+    # P4 (operational security): constraints on the Thai synchronous area (thailand/p4_security.py), CAP world;
+    # parameters frozen 2026-11-02 (P4 PLAN.md section 4, sources in LITERATURE.md)
+    **{f"P4_{t}_CAP_{y}_{v}": dict(BASE, **({} if y == "2037" else dict(horizon="2050", cost_year="2050", co2_cap=True)),
+                                  limits=f"data/thailand/agg_p_nom_minmax_REG_CAP_{y}.csv", trade=t, security=P4_VARIANTS[v])
+       for t in ["ISO", "REG"] for y in ["2037", "2050"] for v in ["I", "R", "S", "RSI", "RSIG"]},
+    **{f"P4_REG_CAP_{y}_{v}": dict(BASE, **({} if y == "2037" else dict(horizon="2050", cost_year="2050", co2_cap=True)),
+                                  limits=f"data/thailand/agg_p_nom_minmax_REG_CAP_{y}.csv", trade="REG", security=P4_VARIANTS[v])
+       for y in ["2037", "2050"] for v in ["S65", "S85", "RSI-thai", "RSI-C1225", "RSI-Rhigh"]},
+    **{f"P4_{t}_CAP_{y}_I-nohydro": dict(BASE, **({} if y == "2037" else dict(horizon="2050", cost_year="2050", co2_cap=True)),
+                                        limits=f"data/thailand/agg_p_nom_minmax_REG_CAP_{y}.csv", trade=t, security=P4_VARIANTS["I-nohydro"])
+       for t in ["ISO", "REG"] for y in ["2037", "2050"]},
     # test of the planned 2050 capacities against the 19.1 Mt value (Chapter 6 of the thesis): PLAN world with the cap
     "TEST_ISO_PLAN_2050_CO2": dict(BASE, horizon="2050", cost_year="2050", limits="data/thailand/agg_p_nom_minmax_REG_PLAN_2050.csv",
                                    trade="ISO", co2_cap=True),
@@ -534,6 +589,8 @@ def limit_neighbour_gas(n, limits):
         c = n.buses.country.reindex(g.bus).values
         for country, cap in caps.items():
             i = g.index[g.p_nom_extendable & g.carrier.isin(["CCGT", "OCGT"]) & (c == country)]
+            if i.empty:  # capacities fixed (block E)
+                continue
             p = n.model["Generator-p_nom"].sel({"Generator-ext": i})
             n.model.add_constraints(p.sum() <= cap, name=f"{country}_gas_cap")
 
@@ -588,10 +645,25 @@ def set_trade(n, trade, cost_year, run):
     return out
 
 
-def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022):
+def fix_capacities(n, design):
+    """Fix every extendable capacity at its optimum in the solved design network (stress test of block E)."""
+    d = pypsa.Network(ROOT / design)
+    out = {}
+    for c, attr in [("Generator", "p_nom"), ("Link", "p_nom"), ("Line", "s_nom"), ("StorageUnit", "p_nom"), ("Store", "e_nom")]:
+        df, dd = n.df(c), d.df(c)
+        ext = df.index[df[f"{attr}_extendable"]]
+        missing = ext.difference(dd.index)
+        assert missing.empty, f"{c} not in the design network: {list(missing)[:5]}"
+        df.loc[ext, attr] = dd.loc[ext, f"{attr}_opt"]
+        df.loc[ext, f"{attr}_extendable"] = False
+        out[c] = len(ext)
+    return out
+
+
+def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None):
     config = load_config(overlay)
     config["electricity"]["agg_p_nom_limits"]["file"] = limits
-    opts = [] if calib else ["CCL"]
+    opts = [] if calib or fixed else ["CCL"]
     pe.snakemake = SimpleNamespace(
         config=config,
         params=SimpleNamespace(policy_config=config["policy_config"]),
@@ -633,6 +705,11 @@ def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, cal
         add_ocgt(n, run, cost_year)
         print("neighbour gas limits incl. new OCGT (MW):", limit_neighbour_gas(n, limits))
         print(f"trade case {trade}:", set_trade(n, trade, cost_year, run))
+        if fixed:
+            print("capacities fixed from", fixed, fix_capacities(n, fixed))
+        if security:
+            from p4_security import add_security
+            print("P4 security constraints:", add_security(n, pe, **security))
 
     t0 = time.time()
     n = pe.prepare_network(n, config["solving"]["options"], config=config["solving"]["options"])

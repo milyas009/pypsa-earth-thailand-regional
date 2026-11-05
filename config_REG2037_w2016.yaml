@@ -1,0 +1,19 @@
+# P3 overlay: regional network with ERA5 2016 weather, used for the renewable profiles and the drought-year runs
+# (C1 conference paper; demand held at the 2022 shape, re-dated by thailand/build_regional_demand_weather.py).
+# Written by thailand/p3_build_profiles.py; same pattern as config_REG2037_w2020.yaml (P2).
+run:
+  name: "REG2037_w2016"
+snapshots:
+  start: "2016-01-01"
+  end: "2017-01-01"
+load_options:
+  weather_year: 2016
+enable:
+  custom_busmap: true
+atlite:
+  cutouts:
+    cutout-2016-era5-REG:
+      module: era5
+      dx: 0.3
+      dy: 0.3
+  default: cutout-2016-era5-REG

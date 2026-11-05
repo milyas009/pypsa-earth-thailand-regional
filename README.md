@@ -1,6 +1,7 @@
 # Regional PyPSA-Earth model: Thailand, Lao PDR, Cambodia and Peninsular Malaysia
 
-Model setup, input data, scripts and result summaries for the paper
+Model setup, input data, scripts and result summaries for the papers listed below (all by M. Ilyas, N. Suyaroj and C. Kuensaen).
+The main reference for the model is the first one:
 
 > Ilyas, M., Suyaroj, N., Kuensaen, C. *Cross-border trade, batteries and demand flexibility in Thailand's power
 > transition to 2050: a regional, multi-weather-year assessment* (manuscript in preparation for *Energy Strategy Reviews*).
@@ -102,3 +103,13 @@ Code (`thailand/`): AGPL-3.0-or-later, as PyPSA-Earth. Data, configuration and r
 ## Citation
 
 Please cite the paper (see `CITATION.cff`) and PyPSA-Earth (Parzen et al., 2023, *Applied Energy* 341, 121096).
+
+## Further studies with the same model
+
+| Study | Scripts | Result summaries |
+|---|---|---|
+| Renewable energy droughts in a monsoon climate: frequency, regional complementarity and flexibility needs for Thailand and its neighbours (manuscript in preparation for *Energy Reports*) | `thailand/p3_build_profiles.py`, `p3_extract.py`, `p3_analyze.py`, `p3_watch.py` (ten weather years 2016–2025), `make_p3_outputs.py`, `text_numbers_p3.py`; weather-year overlays `config_REG2037_wYYYY.yaml` | `results/P3/` (daily and hourly series per year, analysis tables) |
+| Adequacy of a regional power system designed for an average year in compound energy droughts (iEECON 2027, submitted) | blocks C and E of `thailand/solve_regional.py` (drought years 2016 and 2024; fixed-capacity stress test), `c1_numbers.py`, `make_c1_outputs.py`; demand files `data/ssp2-2.6/2037/era5_2016`, `era5_2024` | `results/C1/` |
+| The cost of operational security in a solar-led power system: inertia, non-synchronous penetration and reserves (manuscript for *Electric Power Systems Research*) | security constraints `thailand/p4_security.py` (relaxed unit commitment, minimum inertia, reserve, SNSP limit, grid-forming batteries), scenarios `P4_*` in `solve_regional.py`, `p4_metrics.py`, `p4_numbers.py`, `make_p4_outputs.py` | `results/P4/` (hourly SNSP and inertia of the base runs, summary of all constrained runs) |
+
+The solved networks are not included; each run is reproduced with `python thailand/solve_regional.py <scenario>` after building the networks as described above (weather-year networks with the overlay of that year).
