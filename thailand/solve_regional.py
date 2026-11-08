@@ -87,7 +87,7 @@ REG_MAX_MW = {
 MY_TH_HVDC_MAX_MW = 1043
 
 # P4 parameters (LITERATURE.md): H on the MW base, Wogrin et al. 2020 (CCGT, OCGT) and Mehigan et al. 2020 (others);
-# minimum stable generation Mehigan et al. 2020 Table 4 (oil: Schill et al. 2017 "other steam"); Thai sensitivity IEA
+# minimum stable generation Mehigan et al. 2020 Table 4 (oil: Schill, Pahle and Gambardella 2016, DIW DP 1540, "other steam turbines"); Thai sensitivity IEA
 # 2021 Table 2.4 (existing CCGT 60%, coal 45%). Largest single unit BLCP 717 MW; sensitivity: Xayaburi export 1,225 MW.
 # Minimum inertia for RoCoF 1 Hz/s at 50 Hz: 25 x largest in-feed (Mehigan Table 5). Reserve: 100% of the largest in-feed
 # (EirGrid tertiary); high case adds 6% of load, 12% of wind, 15% of solar (IEA 2018, linear sum = upper bound of their
