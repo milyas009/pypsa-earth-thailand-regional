@@ -168,3 +168,23 @@ if __name__ == "__main__":
     uth = u[t.generators.loc[ls, "bus"].isin(th).values].sum() / 1e6
     dem = t.loads_t.p_set[t.loads.index[t.loads.bus.isin(th)]].mul(t.snapshot_weightings.generators, axis=0).sum().sum() / 1e6
     p("cap test Thai unserved TWh", uth, ".1f"), p("  share of Thai demand %", 100 * uth / dem, ".1f")
+
+    print("Sensitivity: Lao hydropower 2050 at 18 GW (technically exploitable without the Mekong mainstream) instead of 23 GW")
+    from analyze_regional import LAO_EXPORT_PRICE, country_metrics
+
+    def objective_cost(n):  # same convention as regional_summary.csv: objective minus contracted Lao payments
+        w = n.snapshot_weightings.generators
+        ipp = n.links.index[(n.links.carrier == "Lao IPP export") & ~n.links.index.str.contains("Hongsa")]
+        return (n.objective - n.links_t.p0[ipp].mul(w, axis=0).sum().sum() * LAO_EXPORT_PRICE) / 1e9
+
+    for wld in ["CAP", "PLAN"]:
+        c = {}
+        for t in ["ISO", "REG"]:
+            a, s = net(f"A_{t}_{wld}_2050"), net(f"S_LA18_{t}_{wld}_2050")
+            c[(t, 23)], c[(t, 18)] = objective_cost(a), objective_cost(s)
+            ma, ms = country_metrics(a)[0], country_metrics(s)[0]
+            shed = s.generators_t.p.filter(like="load shedding").sum().sum() / 1e6
+            print(f"  {wld} {t}: cost {c[(t, 23)]:.2f} -> {c[(t, 18)]:.2f} ({c[(t, 18)] - c[(t, 23)]:+.2f}, {100 * (c[(t, 18)] / c[(t, 23)] - 1):+.1f}%);"
+                  f" TH solar {ma.at['solar_GW', 'TH']:.0f} -> {ms.at['solar_GW', 'TH']:.0f} GW; TH CO2 {ma.at['CO2_Mt', 'TH']:.1f} -> {ms.at['CO2_Mt', 'TH']:.1f} Mt;"
+                  f" TH net imports {ma.at['net_imports_TWh', 'TH']:.1f} -> {ms.at['net_imports_TWh', 'TH']:.1f} TWh; unserved {shed:.3f} TWh")
+        print(f"  {wld} value of expanded trade: 23 GW {c[('ISO', 23)] - c[('REG', 23)]:.2f}, 18 GW {c[('ISO', 18)] - c[('REG', 18)]:.2f} bn EUR/yr")

@@ -159,6 +159,10 @@ SCENARIOS = {
     **{f"P4_{t}_CAP_{y}_I-nohydro": dict(BASE, **({} if y == "2037" else dict(horizon="2050", cost_year="2050", co2_cap=True)),
                                         limits=f"data/thailand/agg_p_nom_minmax_REG_CAP_{y}.csv", trade=t, security=P4_VARIANTS["I-nohydro"])
        for t in ["ISO", "REG"] for y in ["2037", "2050"]},
+    # sensitivity: Lao hydropower 2050 at the technically exploitable potential without the Mekong mainstream (18 GW)
+    **{f"S_LA18_{t}_{w}_2050": dict(BASE, horizon="2050", cost_year="2050", limits=f"data/thailand/agg_p_nom_minmax_REG_{w}_2050.csv",
+                                   trade=t, co2_cap=(w == "CAP"), lao_hydro_gw=18.0)
+       for t in ["ISO", "REG"] for w in ["PLAN", "CAP"]},
     # test of the planned 2050 capacities against the 19.1 Mt value (Chapter 6 of the thesis): PLAN world with the cap
     "TEST_ISO_PLAN_2050_CO2": dict(BASE, horizon="2050", cost_year="2050", limits="data/thailand/agg_p_nom_minmax_REG_PLAN_2050.csv",
                                    trade="ISO", co2_cap=True),
@@ -438,7 +442,9 @@ def apply_2022_fleet(n):
 # --- 2050 (PLAN.md sections 5, 13, 17) ----------------------------------------------------------------------------
 TH_DEMAND_2050_FACTOR = 429.2 / 322.2  # GEGIS SSP2-2.6 2050/2037 (weather 2013 files of the bundle) applied to P1's 2037 demand
 TH_CO2_CAP_2050_T = 19.1e6  # LT-LEDS / NDC 3.0 high-ambition power-sector target (EPPO 2026, slide 22)
-# Laos pipeline capped at the exploitable potential; Pen. Malaysia plan; Cambodia ERIA EAS Outlook 2023 (MME-authored),
+# Laos pipeline capped at the exploitable potential of about 23 GW including the Lao share of the Mekong mainstream
+# (ADB 2019, p. 25); the technically exploitable potential without the mainstream is 18 GW (MEM 2021, cited in
+# Phongsavath 2024, ERIA, p. 200): sensitivity runs S_LA18_*. Pen. Malaysia plan; Cambodia ERIA EAS Outlook 2023 (MME-authored),
 # APS5 7,127 MW (PLAN) and LCET 9,000 MW (CAP), Tables 4.3-4.4 (approved 2026-10-29)
 HYDRO_GW_2050 = {"PLAN": {"LA": 23.0, "KH": 7.127, "MY": 2.8}, "CAP": {"LA": 23.0, "KH": 9.0, "MY": 2.8}}
 LAO_IPP_EXPORT_2050_MW = 4462 + 3407  # imported hydropower in EPPO 2026 (existing + committed)
@@ -455,7 +461,7 @@ def retirement_factors():
     return (g.apply(lambda d: d.loc[d.DateOut < 2050, "Capacity"].sum()) / g.Capacity.sum()).to_dict()
 
 
-def apply_2050(n, run, world):
+def apply_2050(n, run, world, lao_hydro_gw=None):
     w = n.snapshot_weightings.generators
     cty = n.buses.country.copy()
     cty["LA Hongsa"] = "LA"
@@ -474,7 +480,7 @@ def apply_2050(n, run, world):
         i = g.index[(gc == c) & g.carrier.isin(["coal", "lignite"])]
         n.generators.loc[i, ["p_nom", "p_nom_min"]] = 0.0
     # hydro fleets 2050 (capacity and inflow scaled together: same yield per GW)
-    for c, gw in HYDRO_GW_2050[world].items():
+    for c, gw in {**HYDRO_GW_2050[world], **({"LA": lao_hydro_gw} if lao_hydro_gw else {})}.items():
         su = n.storage_units.index[(n.storage_units.carrier == "hydro") & (cty.reindex(n.storage_units.bus).values == c)]
         ror = g.index[(g.carrier == "ror") & (gc == c)]
         f = gw * 1e3 / (n.storage_units.loc[su, "p_nom"].sum() + g.loc[ror, "p_nom"].sum())
@@ -660,7 +666,7 @@ def fix_capacities(n, design):
     return out
 
 
-def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None):
+def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None, lao_hydro_gw=None):
     config = load_config(overlay)
     config["electricity"]["agg_p_nom_limits"]["file"] = limits
     opts = [] if calib or fixed else ["CCL"]
@@ -693,7 +699,7 @@ def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, cal
         print("2022 fleet (MW, sum by country):", apply_2022_fleet(n))
     else:
         if horizon == "2050":
-            print("2050 setup:", apply_2050(n, run, "PLAN" if "PLAN" in limits else "CAP"))
+            print("2050 setup:", apply_2050(n, run, "PLAN" if "PLAN" in limits else "CAP", lao_hydro_gw))
         if co2_cap:
             add_th_co2_cap(TH_CO2_CAP_2050_T)
             print(f"Thai power-sector CO2 cap: {TH_CO2_CAP_2050_T / 1e6} Mt")
