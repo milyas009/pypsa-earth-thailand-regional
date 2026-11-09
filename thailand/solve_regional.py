@@ -163,6 +163,11 @@ SCENARIOS = {
     **{f"S_LA18_{t}_{w}_2050": dict(BASE, horizon="2050", cost_year="2050", limits=f"data/thailand/agg_p_nom_minmax_REG_{w}_2050.csv",
                                    trade=t, co2_cap=(w == "CAP"), lao_hydro_gw=18.0)
        for t in ["ISO", "REG"] for w in ["PLAN", "CAP"]},
+    # sensitivity: Peninsular Malaysia gas 2050 at 23 GW, the 18% gas share of the peninsular plan (PETRA 2025, slide 6)
+    # applied to the about 127 GW peninsular fleet of the main 2050 runs, instead of the national NETR gas fleet (28 GW)
+    **{f"S_MYG23_{t}_{w}_2050": dict(BASE, horizon="2050", cost_year="2050", limits=f"data/thailand/agg_p_nom_minmax_REG_{w}_2050.csv",
+                                    trade=t, co2_cap=(w == "CAP"), my_gas_mw=23000.0)
+       for t in ["ISO", "REG"] for w in ["PLAN", "CAP"]},
     # test of the planned 2050 capacities against the 19.1 Mt value (Chapter 6 of the thesis): PLAN world with the cap
     "TEST_ISO_PLAN_2050_CO2": dict(BASE, horizon="2050", cost_year="2050", limits="data/thailand/agg_p_nom_minmax_REG_PLAN_2050.csv",
                                    trade="ISO", co2_cap=True),
@@ -578,7 +583,7 @@ def add_dsm(n, share, countries=("TH",)):
     return {"buses": len(b), "share": share, "max shift GW": round(p_nom.sum() / 1e3, 1), "days": len(ends)}
 
 
-def limit_neighbour_gas(n, limits):
+def limit_neighbour_gas(n, limits, my_gas_mw=None):
     """The neighbours' gas limits (§13: Laos 0, Cambodia and Malaysia from national plans) are total gas capacity, so
     the new OCGT added at every bus must count against them: no new OCGT in Laos (no gas supply), and in Cambodia and
     Malaysia new OCGT plus extendable CCGT <= the CCGT maximum of the limit file. Thailand as in P1 (OCGT not capped)."""
@@ -587,6 +592,8 @@ def limit_neighbour_gas(n, limits):
     n.mremove("Generator", new[cty[n.generators.index.get_indexer(new)] == "LA"])
     lim = pd.read_csv(ROOT / limits, skiprows=3, header=None, index_col=[0, 1])[3]  # max column
     caps = {c: lim[(c, "CCGT")] for c in ["KH", "MY"] if (c, "CCGT") in lim.index}
+    if my_gas_mw:
+        caps["MY"] = my_gas_mw
     original = pe.extra_functionality
 
     def extra(n, snapshots):
@@ -666,7 +673,7 @@ def fix_capacities(n, design):
     return out
 
 
-def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None, lao_hydro_gw=None):
+def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None, lao_hydro_gw=None, my_gas_mw=None):
     config = load_config(overlay)
     config["electricity"]["agg_p_nom_limits"]["file"] = limits
     opts = [] if calib or fixed else ["CCL"]
@@ -709,7 +716,7 @@ def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, cal
         if dsm:
             print("demand-side flexibility (Thailand):", add_dsm(n, dsm))
         add_ocgt(n, run, cost_year)
-        print("neighbour gas limits incl. new OCGT (MW):", limit_neighbour_gas(n, limits))
+        print("neighbour gas limits incl. new OCGT (MW):", limit_neighbour_gas(n, limits, my_gas_mw))
         print(f"trade case {trade}:", set_trade(n, trade, cost_year, run))
         if fixed:
             print("capacities fixed from", fixed, fix_capacities(n, fixed))

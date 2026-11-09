@@ -188,3 +188,16 @@ if __name__ == "__main__":
                   f" TH solar {ma.at['solar_GW', 'TH']:.0f} -> {ms.at['solar_GW', 'TH']:.0f} GW; TH CO2 {ma.at['CO2_Mt', 'TH']:.1f} -> {ms.at['CO2_Mt', 'TH']:.1f} Mt;"
                   f" TH net imports {ma.at['net_imports_TWh', 'TH']:.1f} -> {ms.at['net_imports_TWh', 'TH']:.1f} TWh; unserved {shed:.3f} TWh")
         print(f"  {wld} value of expanded trade: 23 GW {c[('ISO', 23)] - c[('REG', 23)]:.2f}, 18 GW {c[('ISO', 18)] - c[('REG', 18)]:.2f} bn EUR/yr")
+
+    print("Sensitivity: Peninsular Malaysia gas 2050 at 23 GW (18% share of the peninsular plan) instead of 28 GW")
+    for wld in ["CAP", "PLAN"]:
+        c = {}
+        for t in ["ISO", "REG"]:
+            a, s = net(f"A_{t}_{wld}_2050"), net(f"S_MYG23_{t}_{wld}_2050")
+            c[(t, 28)], c[(t, 23)] = objective_cost(a), objective_cost(s)
+            ma, ms = country_metrics(a)[0], country_metrics(s)[0]
+            shed = s.generators_t.p.filter(like="load shedding").sum().sum() / 1e6
+            rows = [r for r in ["solar_GW", "battery_GWh", "gas_TWh", "CO2_Mt", "net_imports_TWh"] if r in ma.index]
+            chg = "; ".join(f"{cty} {r} {ma.at[r, cty]:.1f} -> {ms.at[r, cty]:.1f}" for cty in ["TH", "MY"] for r in rows)
+            print(f"  {wld} {t}: cost {c[(t, 28)]:.2f} -> {c[(t, 23)]:.2f} ({c[(t, 23)] - c[(t, 28)]:+.2f}, {100 * (c[(t, 23)] / c[(t, 28)] - 1):+.1f}%); {chg}; unserved {shed:.3f} TWh")
+        print(f"  {wld} value of expanded trade: 28 GW {c[('ISO', 28)] - c[('REG', 28)]:.2f}, 23 GW {c[('ISO', 23)] - c[('REG', 23)]:.2f} bn EUR/yr")
