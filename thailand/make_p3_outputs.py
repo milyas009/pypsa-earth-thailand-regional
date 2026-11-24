@@ -32,6 +32,7 @@ BLUES = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d3
 DIVERGING = ["#a82a29", "#e34948", "#f2a3a2", "#f0efec", "#86b6ef", "#2a78d6", "#104281"]  # red <- gray -> blue
 INK, MUTED, GRID, LAND = "#0b0b0b", "#52514e", "#e4e3df", "#f1f0ec"
 FLEET = "LC-CAP"
+FLEET_NAME = {"PDP": "Planned", "LC-CAP": "Least-cost"}  # labels used in the paper
 Q = 0.10
 LOCAL = pd.Timedelta(hours=7)
 plt.rcParams.update({"pdf.fonttype": 42, "font.family": "serif", "font.serif": ["Times New Roman", "Times", "STIXGeneral"],
@@ -71,9 +72,9 @@ def tab_data():
         ("Onshore wind", "atlite, NREL 2020 ATB 4~MW turbine; factor 2.08; hourly availability capped at 1"),
         ("Hydropower", "ERA5 runoff per plant; annual amount from observed yield per GW relative to 2022"),
         ("Demand", "2037 demand of the regional model (hourly shape of 2022), re-dated to each weather year"),
-        ("Fleets", "solar and wind per node of the planned (REG-PLAN) and least-cost (REG-CAP) runs of the regional model for 2037"),
+        ("Fleets", "solar and wind per node of the planned and the least-cost 2037 systems of the regional model"),
         ("Drought index", "daily available solar and wind of the fleet divided by daily demand (local time)"),
-        ("Drought", f"run of at least $d$ days whose $d$-day mean stays below the {int(Q * 100)}th percentile of all days, $d$ = 1--14"),
+        ("Drought", f"windows of $d$ = 1--14 days whose mean is below the {int(Q * 100)}th percentile of all days; overlapping or adjacent windows form one event"),
         ("Flexibility needs", "residual load after solar, wind and hydropower (monthly inflow spread over the month)"),
     ]
     lines = [r"\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{11.2cm}@{}}", r"\toprule", r"Item & Setting \\", r"\midrule"]
@@ -208,7 +209,7 @@ def fig3_duration_frequency():
                 x = df[(df.fleet == fleet) & (df.resource == "vre") & (df.country == scope) & (df["quantile"] == q)]
                 ax.plot(x.duration_days, x.events_per_year, color=col, ls=ls, lw=lw, marker=mk, ms=3,
                         label=f"{NAME[scope]}, {int(q * 100)}th percentile")
-        ax.set_title(f"({'ab'[['PDP', 'LC-CAP'].index(fleet)]}) {fleet} fleet", loc="left", fontsize=8)
+        ax.set_title(f"({'ab'[['PDP', 'LC-CAP'].index(fleet)]}) {FLEET_NAME[fleet]} fleet", loc="left", fontsize=8)
         ax.set_xlabel("duration (days)"), ax.set_xticks([1, 3, 5, 7, 10, 14])
     axes[0].set_ylabel("events per year lasting at least this long")
     h, lab = axes[1].get_legend_handles_labels()
@@ -276,7 +277,7 @@ def fig6_flexibility():
         x = d[(d.fleet == f) & (d.scope == sc)]
         off = (k - 1.5) * w
         for i, n in enumerate(durs):
-            bars(axes[0], i + off, x[f"deficit_{n}d_TWh"], col, f"{f}, {NAME[sc]}" if i == 0 else None)
+            bars(axes[0], i + off, x[f"deficit_{n}d_TWh"], col, f"{FLEET_NAME[f]} fleet, {NAME[sc]}" if i == 0 else None)
         bars(axes[1], off, x["storage_daily_GWh"], col)
         bars(axes[2], off, x["storage_annual_TWh"], col)
     for k, sc in enumerate(["TH", "Region"]):

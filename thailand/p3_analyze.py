@@ -59,7 +59,9 @@ def fleet(name):
 
 
 def daily(x):
-    return x.groupby((x.index + LOCAL).normalize()).mean()
+    """Daily means over local days; the incomplete first and last local days of the UTC series are dropped."""
+    g = x.groupby((x.index + LOCAL).normalize())
+    return g.mean()[g.size() == 24]
 
 
 # ---------------------------------------------------------------- A

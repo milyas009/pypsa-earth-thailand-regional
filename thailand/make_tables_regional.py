@@ -61,22 +61,22 @@ def scenarios_table():
     exp = f"LA--TH up to {reg[('LA', 'TH')]:,}, KH--LA {reg[('KH', 'LA')]:,}, KH--TH {reg[('KH', 'TH')]:,} MW; " \
           f"MY--TH HVDC up to {sr.MY_TH_HVDC_MAX_MW:,} MW"
     rows = [
-        ("Trade", "ISO", f"contracted Lao export lines only ({sr.LAO_IPP_EXPORT_MW:,} MW hydropower, Hongsa {sr.HONGSA_EXPORT_MW:,} MW)"),
+        ("Trade", "ISO", f"contracted Lao export lines only ({sr.LAO_IPP_EXPORT_MW:,} MW hydropower in 2037, {sr.LAO_IPP_EXPORT_2050_MW:,} MW in 2050; Hongsa {sr.HONGSA_EXPORT_MW:,} MW)"),
         ("", "BIL", f"ISO + existing grid ties ({ties})"),
         ("", "REG", f"BIL + optimised corridor expansion ({exp})"),
         ("Limits", "PLAN", "Thailand: draft PDP2024 (2037) and draft PDP2026 (2050); neighbours: national plans"),
         ("", "CAP", "Thailand: least cost within published potentials; neighbours: published potentials"),
         ("Year", "2037, 2050", f"2050: demand, costs, retirements; Thai power-sector CO$_2$ $\\leq$ {sr.TH_CO2_CAP_2050_T / 1e6:.1f} Mt (CAP)"),
         ("Lao exports", "price", f"contracted hydropower dispatched at {sr.LAO_EXPORT_PRICE:.0f} EUR/MWh"),
-        ("", "MT", f"take-or-pay: at least {sr.LAO_TAKE_OR_PAY_CF:.0%} of contracted capacity over the year".replace("%", r"\%")),
+        ("", "MT", f"must-take (take-or-pay): at least {sr.LAO_TAKE_OR_PAY_CF:.0%} of contracted capacity over the year".replace("%", r"\%")),
         ("Weather", "2022, 2020, 2025", "base year; dry year; wet year (ERA5; hydropower scaled to observed yield)"),
-        ("DSM", "0, 5, 10\\%", "share of Thai demand that can be shifted within the day"),
+        ("DSM", "0, 5, 10\\%", "demand-side management: share of Thai demand that can be shifted within the day"),
     ]
     lines = [r"\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.4cm}@{}}", r"\toprule",
              r"Dimension & Value & Definition \\", r"\midrule"]
     lines += [f"{a} & {b} & {c} \\\\" for a, b, c in rows]
     lines += [r"\midrule", r"\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{12.6cm}@{}}{Runs: A core (ISO/BIL/REG $\times$ PLAN/CAP $\times$ 2037/2050) 12; "
-              r"B contract terms (MT, CAP) 6; C weather (ISO/REG, CAP 2037) 4; D DSM (REG, CAP) 4} \\",
+              r"B contract terms (MT, CAP) 6; C weather (ISO/REG, CAP 2037) 4; D DSM (REG, CAP) 4; sensitivities (ISO/REG, 2050) Lao hydropower 18 GW 4 and Malaysian gas 23 GW 4; emission cap test (PLAN, 2050) 1} \\",
               r"\bottomrule", r"\end{tabular}"]
     write("tab_scenarios", lines)
 

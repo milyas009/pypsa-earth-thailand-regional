@@ -87,11 +87,34 @@ def diagnostics(name):
     days = sorted(set(loc.normalize()))
     lines = n.lines[n.lines.bus0.str.startswith("TH") & n.lines.bus1.str.startswith("TH")]
     lmax = (n.lines_t.p0[lines.index].abs().loc[hrs] / (lines.s_nom_opt * lines.s_max_pu)).max()
+    ev = pd.read_csv(ROOT / "results/P3/B_events.csv", parse_dates=["start"])
+    ev = ev[(ev.resource == "vre") & (ev["quantile"] == 0.10) & (ev.country == "TH") & (ev.fleet == "LC-CAP")]
+    dd = set(d for _, r in ev.iterrows() for d in pd.date_range(r.start, periods=r.days, freq="D"))
+    on = s[hrs][[d in dd for d in loc.normalize()]].sum()
+    big = ev[(ev.days >= 7) & ev.start.between(hrs.min() - pd.Timedelta(days=60), hrs.max())]
+    print(f"  {name}: Thai peak {s.max() / 1e3:.2f} GW; on Thai drought days {on / 1e3:.1f} GWh ({100 * on / s.sum():.0f}%);"
+          f" Thai events >= 7 d nearby {[(str(r.start.date()), int(r.days)) for _, r in big.iterrows()]}")
     print(f"  {name}: Thai unserved {s.sum() / 1e3:.1f} GWh in {len(hrs)} h; months {sorted(set(loc.month))}; local hours {sorted(set(loc.hour))};"
           f" by node (GWh) {by_node.round(1).to_dict()}; Thai thermal output/available {100 * thermal:.0f}%;"
           f" Thai battery discharge/power {100 * bat:.0f}%; Lao IPP reservoirs {100 * soc[hrs].mean():.0f}% full (year {100 * soc.min():.0f}-{100 * soc.max():.0f}%);"
           f" Thai wind on those days {wd.reindex(days).mean():.0f} GWh/day vs Apr-May mean {wd[wd.index.month.isin([4, 5])].mean():.0f};"
           f" most loaded Thai lines {lmax[lmax > 0.9].round(2).to_dict()}")
+
+
+def months(name):
+    """Unserved demand by country and month (GWh, local time) and monthly mean filling of the contracted Lao reservoirs."""
+    n = net(name)
+    w = n.snapshot_weightings.generators
+    p = n.generators_t.p.filter(like="load shedding").mul(w, axis=0)
+    m = p.T.groupby(p.columns.str[:2]).sum().T
+    m = m.groupby((m.index + LOCAL).month).sum() / 1e3
+    m = m.loc[:, m.sum() > 0.5].round(1)
+    ipp = n.links.index[n.links.carrier == "Lao IPP export"]
+    su = n.storage_units[n.storage_units.bus.isin(n.links.bus0[ipp])]
+    soc = n.storage_units_t.state_of_charge[su.index].sum(axis=1) / (su.p_nom * su.max_hours).sum()
+    sm = soc.groupby((soc.index + LOCAL).month).mean() * 100
+    print(f"  {name}: unserved by month (GWh) {m.to_dict()}; Lao reservoir monthly mean max {sm.max():.0f}% (month {sm.idxmax()}),"
+          f" min {sm.min():.0f}% (month {sm.idxmin()})")
 
 
 def capacity_change(t, y):
@@ -158,6 +181,12 @@ if __name__ == "__main__":
     print("Diagnostics of Thai unserved demand (block E):")
     for name in [f"E_{t}_CAP_2037_w{y}" for t in TRADE for y in YEARS[1:]]:
         diagnostics(name)
+    print("Unserved demand by month and Lao reservoir filling (block E):")
+    for name in [f"E_{t}_CAP_2037_w{y}" for t in TRADE for y in YEARS[1:]]:
+        months(name)
+    for t in TRADE:
+        g = design[t].generators
+        print(f"  A_{t}_CAP_2037: Thai onshore wind {g.p_nom_opt[g.bus.str.startswith('TH') & (g.carrier == 'onwind')].sum() / 1e3:.2f} GW")
     print("Capacity change when designed for the year (C minus A):")
     for t in TRADE:
         for y in YEARS[1:]:
