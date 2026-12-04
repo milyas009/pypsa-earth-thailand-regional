@@ -1,0 +1,33 @@
+BIL CAP 2037 TH: hours>300 10, share of consumer payments in them 0.128, average price without them 55.1, median hourly price 51.7, max 20711 EUR/MWh
+BIL CAP 2037 LA: hours>300 10, share of consumer payments in them 0.313, average price without them 17.6, median hourly price 19.4, max 20656 EUR/MWh
+BIL CAP 2037 KH: hours>300 14, share of consumer payments in them 0.101, average price without them 61.5, median hourly price 68.2, max 19638 EUR/MWh
+BIL CAP 2037 MY: hours>300 14, share of consumer payments in them 0.107, average price without them 50.1, median hourly price 51.7, max 21122 EUR/MWh
+BIL CAP 2037 LA->TH ties: gross flow 8.03 TWh, price paid 43.6, price gap 39.4 EUR/MWh, Thai half of congestion rent 0.160 bn EUR
+REG CAP 2037 TH: hours>300 11, share of consumer payments in them 0.084, average price without them 55.2, median hourly price 51.7, max 11578 EUR/MWh
+REG CAP 2037 LA: hours>300 11, share of consumer payments in them 0.099, average price without them 45.1, median hourly price 48.2, max 11523 EUR/MWh
+REG CAP 2037 KH: hours>300 11, share of consumer payments in them 0.083, average price without them 51.1, median hourly price 51.7, max 11523 EUR/MWh
+REG CAP 2037 MY: hours>300 9, share of consumer payments in them 0.056, average price without them 52.4, median hourly price 51.7, max 9788 EUR/MWh
+REG CAP 2037 LA->TH ties: gross flow 15.10 TWh, price paid 56.7, price gap 12.4 EUR/MWh, Thai half of congestion rent 0.094 bn EUR
+REG CAP 2037 tie expansion: border 4 expansion LA-TH 254/254 MW; border 5 expansion LA-TH 165/165 MW; border 6 expansion LA-TH 383/383 MW; border 7 expansion LA-TH 205/205 MW; border 0 expansion KH-LA 909/2795 MW; border 1 expansion KH-TH 489/750 MW; border 8 expansion MY-TH 0/0 MW; 250878579-1_1+3 expansion MY-TH 725/743 MW
+BIL->REG CAP 2037 TH: consumer gain 0.936 bn EUR, of which in 11 scarcity hours 0.986; average price without them 55.1 -> 55.2 EUR/MWh
+BIL->REG CAP 2037 LA: consumer gain -0.904 bn EUR, of which in 11 scarcity hours 0.114; average price without them 17.6 -> 45.1 EUR/MWh
+BIL->REG CAP 2037 KH: consumer gain 0.493 bn EUR, of which in 15 scarcity hours 0.086; average price without them 61.5 -> 51.0 EUR/MWh
+BIL->REG CAP 2037 MY: consumer gain 0.120 bn EUR, of which in 15 scarcity hours 0.667; average price without them 50.0 -> 52.4 EUR/MWh
+BIL CAP 2050 TH: hours>300 39, share of consumer payments in them 0.106, average price without them 65.2, median hourly price 69.9, max 1469 EUR/MWh
+BIL CAP 2050 LA: hours>300 33, share of consumer payments in them 0.153, average price without them 33.8, median hourly price 34.0, max 1414 EUR/MWh
+BIL CAP 2050 KH: hours>300 1, share of consumer payments in them 0.004, average price without them 58.1, median hourly price 56.6, max 1466 EUR/MWh
+BIL CAP 2050 MY: hours>300 16, share of consumer payments in them 0.231, average price without them 51.7, median hourly price 45.3, max 7420 EUR/MWh
+BIL CAP 2050 LA->TH ties: gross flow 6.54 TWh, price paid 63.7, price gap 43.9 EUR/MWh, Thai half of congestion rent 0.156 bn EUR
+REG CAP 2050 TH: hours>300 38, share of consumer payments in them 0.089, average price without them 60.1, median hourly price 59.0, max 1153 EUR/MWh
+REG CAP 2050 LA: hours>300 35, share of consumer payments in them 0.094, average price without them 46.8, median hourly price 49.6, max 1098 EUR/MWh
+REG CAP 2050 KH: hours>300 30, share of consumer payments in them 0.067, average price without them 53.9, median hourly price 54.3, max 1225 EUR/MWh
+REG CAP 2050 MY: hours>300 16, share of consumer payments in them 0.206, average price without them 52.0, median hourly price 47.2, max 6447 EUR/MWh
+REG CAP 2050 LA->TH ties: gross flow 13.10 TWh, price paid 65.0, price gap 22.4 EUR/MWh, Thai half of congestion rent 0.174 bn EUR
+REG CAP 2050 tie expansion: border 4 expansion LA-TH 254/254 MW; border 5 expansion LA-TH 165/165 MW; border 6 expansion LA-TH 383/383 MW; border 7 expansion LA-TH 205/205 MW; border 0 expansion KH-LA 2795/2795 MW; border 1 expansion KH-TH 750/750 MW; border 8 expansion MY-TH 0/0 MW; 250878579-1_1+3 expansion MY-TH 743/743 MW
+BIL->REG CAP 2050 TH: consumer gain 2.908 bn EUR, of which in 39 scarcity hours 0.768; average price without them 65.2 -> 60.1 EUR/MWh
+BIL->REG CAP 2050 LA: consumer gain -0.994 bn EUR, of which in 36 scarcity hours 0.106; average price without them 33.7 -> 46.8 EUR/MWh
+BIL->REG CAP 2050 KH: consumer gain 0.059 bn EUR, of which in 30 scarcity hours -0.297; average price without them 58.0 -> 53.9 EUR/MWh
+BIL->REG CAP 2050 MY: consumer gain 0.542 bn EUR, of which in 16 scarcity hours 0.630; average price without them 51.7 -> 52.0 EUR/MWh
+A_ISO_CAP_2037 hydropower TWh: TH 5.5, LA 49.1, KH 6.6, MY 7.3
+C_ISO_CAP_2037_w2020 hydropower TWh: TH 3.9, LA 43.0, KH 4.3, MY 6.3
+C_ISO_CAP_2037_w2025 hydropower TWh: TH 6.1, LA 46.8, KH 4.4, MY 8.1
