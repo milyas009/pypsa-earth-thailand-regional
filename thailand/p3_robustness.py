@@ -26,11 +26,13 @@ percentile) unless stated; the main case of the paper is LC-CAP at the 10th perc
     with "battery charger"/"battery discharger" links; storage_units with carrier "battery" are also checked. Energy
     (GWh, Store e_nom_opt) and discharge power (GW, discharger p_nom_opt) at Thai nodes, compared with the 7- and
     14-day deficits of Thai residual load in results/P3/D_flexibility.csv (mean and range over the years).
+(g) Pooling benefit by group of countries (all four, TH+LA, TH+KH+MY, TH+MY), with and without hydropower: annual storage
+    to flatten residual load and largest 7-day deficit above the mean, pooled vs sum of the members (mean over years).
 
 Usage (from the model root, pypsa-earth environment):
     python thailand/p3_robustness.py
 Writes results/P3/R_a_timing_months.csv, R_a_timing_summary.csv, R_a_TH_monthly_GW.csv, R_b_durations.csv,
-R_b_longest_events.csv, R_c_common_threshold.csv, R_d_fleets.csv, R_e_TH_peak_residual.csv, R_f_battery.csv
+R_b_longest_events.csv, R_c_common_threshold.csv, R_d_fleets.csv, R_e_TH_peak_residual.csv, R_f_battery.csv, R_g_pooling_hydro.csv
 """
 
 import sys
@@ -236,10 +238,37 @@ def check_f():
 
 
 # ---------------------------------------------------------------- main
+def check_g(s, fl, name):
+    """(g) Where the pooling benefit for multi-day deficits and annual storage comes from: pooled vs sum of the members for
+    groups of countries, with and without the monthly-flat hydropower inflow (as block_d of p3_analyze)."""
+    v, h, d = a.vre(s, fl), a.hydro_monthly_flat(s), s["demand_MW"]
+
+    def measures(cs, hydro):
+        r = d[cs].sum(axis=1) - v[cs].sum(axis=1) - (h[cs].sum(axis=1) if hydro else 0.0)
+        st, d7 = [], []
+        for _, ry in r.groupby(r.index.year):
+            c = (ry - ry.mean()).cumsum()
+            st.append((c.max() - c.min()) / 1e6)
+            dd = a.daily(ry) * 24 - ry.mean() * 24
+            d7.append(dd.rolling(7).sum().max() / 1e6)
+        return np.mean(st), np.mean(d7)
+
+    rows = []
+    for group in [a.COUNTRIES, ["TH", "LA"], ["TH", "KH", "MY"], ["TH", "MY"]]:
+        for hydro in [True, False]:
+            pooled = measures(group, hydro)
+            members = np.sum([measures([c], hydro) for c in group], axis=0)
+            rows.append({"fleet": name, "group": "+".join(group), "hydropower": hydro,
+                         "storage_annual_sum_TWh": members[0], "storage_annual_pooled_TWh": pooled[0],
+                         "storage_annual_reduction": 1 - pooled[0] / members[0],
+                         "deficit_7d_sum_TWh": members[1], "deficit_7d_pooled_TWh": pooled[1], "deficit_7d_reduction": 1 - pooled[1] / members[1]})
+    return pd.DataFrame(rows)
+
+
 if __name__ == "__main__":
     s = a.load_series()
     dem = daily_demand_mwh(s)
-    A, AS, AM, B, BT, C, D, E = ([] for _ in range(8))
+    A, AS, AM, B, BT, C, D, E, G = ([] for _ in range(9))
     for name in a.FLEETS:
         fl = a.fleet(name)
         idx = a.indices(s, fl)
@@ -251,10 +280,12 @@ if __name__ == "__main__":
         C.append(check_c(idx, name, nyears))
         D.append(check_d(s, fl, name))
         E.append(check_e(s, fl, name))
+        G.append(check_g(s, fl, name))
     F = check_f()
     out = {"R_a_timing_months": pd.concat(A), "R_a_timing_summary": pd.concat(AS), "R_a_TH_monthly_GW": pd.concat(AM),
            "R_b_durations": pd.concat(B), "R_b_longest_events": pd.concat(BT), "R_c_common_threshold": pd.concat(C),
-           "R_d_fleets": pd.concat(D), "R_e_TH_peak_residual": pd.concat(E), "R_f_battery": F}
+           "R_d_fleets": pd.concat(D), "R_e_TH_peak_residual": pd.concat(E), "R_f_battery": F,
+           "R_g_pooling_hydro": pd.concat(G)}
     for k, v in out.items():
         v.round(4).to_csv(OUT / f"{k}.csv", index=False)
 
