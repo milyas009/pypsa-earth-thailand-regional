@@ -114,17 +114,17 @@ def tab_complementarity():
     corr = pd.read_csv(RES / "C_correlation.csv", index_col=[0, 1])
     corr = corr[corr.fleet == FLEET].drop(columns="fleet")
     co = pd.read_csv(RES / "C_coincidence.csv").query("fleet == @FLEET").set_index("country")
-    lines = [r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule", r" & & " + " & ".join(NAME[c] for c in COUNTRIES) + r" \\", r"\midrule"]
+    lines = [r"\begin{tabular}{@{}llrrrrr@{}}", r"\toprule", r" & & " + " & ".join(NAME[c] for c in COUNTRIES) + r" & Region \\", r"\midrule"]
     for res, lab in [("solar", "Solar"), ("onwind", "Wind"), ("vre", "Solar and wind (fleet)")]:
         m = corr.loc[res]
         for i, c in enumerate(COUNTRIES):
             first = lab if i == 0 else ""
             cells = [minus(m.at[c, o], ".2f") if j > i else ("" if j < i else "1") for j, o in enumerate(COUNTRIES)]
-            lines.append(f"{first} & {NAME[c]} & " + " & ".join(cells) + r" \\")
+            lines.append(f"{first} & {NAME[c]} & " + " & ".join(cells) + r" & \\")
         lines.append(r"\midrule")
-    lines.append(r"\multicolumn{6}{@{}l}{\textit{Share of the drought days of the row that are also drought days of the column}} \\")
+    lines.append(r"\multicolumn{7}{@{}l}{\textit{Share of the drought days of the row that are also drought days of the column}} \\")
     for c in COUNTRIES + ["Region"]:
-        lines.append(f" & {NAME[c]} & " + " & ".join(f"{co.at[c, f'share_also_{o}']:.2f}" for o in COUNTRIES) + r" \\")
+        lines.append(f" & {NAME[c]} & " + " & ".join(f"{co.at[c, f'share_also_{o}']:.2f}" for o in COUNTRIES + ["Region"]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_complementarity", lines)
 
@@ -135,18 +135,41 @@ def tab_flexibility():
             ("ramp3h_GW", "Largest 3-hour ramp (GW)", ".1f"), ("deficit_7d_TWh", "Largest 7-day deficit above mean (TWh)", ".2f"),
             ("deficit_14d_TWh", "Largest 14-day deficit above mean (TWh)", ".2f"),
             ("storage_daily_GWh", "Storage to flatten each day (GWh)", ".0f"), ("storage_annual_TWh", "Storage to flatten the year (TWh)", ".1f")]
-    combos = [(f, s) for f in ["PDP", "LC-CAP"] for s in ["TH", "Region"]]
-    lines = [r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}*{4}{>{\raggedleft\arraybackslash}p{2.3cm}}@{}}", r"\toprule",
-             r" & \multicolumn{2}{c}{Planned fleet} & \multicolumn{2}{c}{Least-cost fleet} \\", r"\cmidrule(lr){2-3}\cmidrule(l){4-5}",
-             r" & Thailand & Region & Thailand & Region \\", r"\midrule"]
+    combos = [(f, s) for f in ["PDP", "LC-CAP"] for s in ["TH", "SUM", "Region"]]
+    lines = [r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}rrrrrr@{}}", r"\toprule",
+             r" & \multicolumn{3}{c}{Planned fleet} & \multicolumn{3}{c}{Least-cost fleet} \\", r"\cmidrule(lr){2-4}\cmidrule(l){5-7}",
+             r" & Thailand & Sum$^a$ & Region & Thailand & Sum$^a$ & Region \\", r"\midrule"]
     for k, lab, fmt in keys:
         cells = []
         for f, s in combos:
+            if s == "SUM":  # sum of the four national values, year by year (mean over the years)
+                x = d[(d.fleet == f) & d.scope.isin(COUNTRIES)].groupby("year")[k].sum()
+                cells.append(f"{x.mean():{fmt}}")
+                continue
             x = d[(d.fleet == f) & (d.scope == s)][k]
             cells.append(f"{x.mean():{fmt}} ({x.min():{fmt}}--{x.max():{fmt}})")
         lines.append(f"{lab} & " + " & ".join(cells) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_flexibility", lines)
+
+
+def tab_robustness():
+    """Drought statistics under the alternative index and definition (thailand/p3_robustness.py), main fleet and percentile."""
+    a = pd.read_csv(RES / "R_a_timing_summary.csv").query("fleet == @FLEET and quantile == 0.1").set_index(["index", "country"])
+    b = pd.read_csv(RES / "R_b_durations.csv").query("fleet == @FLEET and quantile == 0.1").set_index(["definition", "country"])
+    lines = [r"\begin{tabular}{@{}lrrrrrrrr@{}}", r"\toprule",
+             r" & \multicolumn{4}{c}{Share of drought days} & \multicolumn{2}{c}{Events of $\geq$7 days per year} & \multicolumn{2}{c}{Longest event (days)} \\",
+             r"\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}",
+             r" & \multicolumn{2}{c}{May--Jul} & \multicolumn{2}{c}{Jul--Sep} & & & & \\",
+             r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}",
+             r" & S/D$^a$ & S$^b$ & S/D$^a$ & S$^b$ & merged$^c$ & runs$^d$ & merged$^c$ & runs$^d$ \\", r"\midrule"]
+    for c in COUNTRIES + ["Region"]:
+        sd, s = a.loc[("supply/demand", c)], a.loc[("supply only", c)]
+        w, r = b.loc[("windows (paper)", c)], b.loc[("consecutive days", c)]
+        lines.append(f"{NAME[c]} & {sd['share_May-Jul']:.2f} & {s['share_May-Jul']:.2f} & {sd['share_Jul-Sep']:.2f} & {s['share_Jul-Sep']:.2f} & "
+                     f"{w.events_ge7_per_yr:.1f} & {r.events_ge7_per_yr:.1f} & {w.longest_days:.0f} & {r.longest_days:.0f}" + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write("tab_robustness", lines)
 
 
 # ---------------------------------------------------------------- figures
@@ -297,5 +320,5 @@ def fig6_flexibility():
 
 if __name__ == "__main__":
     print("years:", years())
-    tab_data(), tab_droughts(), tab_complementarity(), tab_flexibility()
-    fig1_map(), fig2_profiles(), fig3_duration_frequency(), fig4_calendar(), fig5_correlation(), fig6_flexibility()
+    tab_data(), tab_droughts(), tab_complementarity(), tab_flexibility(), tab_robustness()
+    fig1_map(), fig2_profiles(), fig3_duration_frequency(), fig4_calendar(), fig6_flexibility()  # fig5 duplicated Table 3 (dropped 2026-12-04)

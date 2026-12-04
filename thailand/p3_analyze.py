@@ -11,8 +11,10 @@ B droughts: days are local (UTC+7). The VRE index of a country is the daily rati
 C complementarity: correlation of deseasonalised daily anomalies between countries; coincidence of drought days.
 D flexibility needs: residual load (demand minus available solar and wind power and hydropower, the latter at its
   monthly inflow spread evenly over the month, i.e. reservoirs regulate within the month) of fixed 2037 fleets for
-  each country alone and for the region pooled: peak, largest 1-h and 3-h ramps, largest deficit energy over 1-14 days
-  above the annual mean, and the storage energy needed to flatten residual load within each day and over the year.
+  each country alone and for the region pooled: peak, largest deficit energy over 1-14 days above the annual mean and
+  the storage energy needed to flatten residual load over the year; the largest 1-h and 3-h ramps and the storage
+  energy needed to flatten it within each day are computed from demand net of solar and wind, because hydropower at a
+  constant monthly rate does not change them (it would only add steps at month boundaries).
 
 Fleets: solar and wind capacity per node of the P2 runs REG-PLAN 2037 ("PDP": Thai capacities of the draft PDP2024,
 neighbours from their plans) and REG-CAP 2037 ("LC-CAP": least cost within published potentials); the Thai solar
@@ -172,15 +174,20 @@ def block_d(s, fl, fleet_name):
         avail = (vre(s, fl)[cs] + hydro_monthly_flat(s)[cs]).sum(axis=1)
         dem = s["demand_MW"][cs].sum(axis=1)
         rl = dem - avail
+        # hydropower is constant within each month, so it cannot change ramps or within-day storage; including it would only add
+        # artificial steps at month boundaries (fix 2026-12-04, found in the pre-submission review). Ramps and within-day storage
+        # therefore use demand net of solar and wind.
+        rl_vre = dem - vre(s, fl)[cs].sum(axis=1)
         for y, r in rl.groupby(rl.index.year):
+            rv = rl_vre[r.index]
             dev = r - r.mean()
             dd = daily(r) * 24 - r.mean() * 24  # daily energy above the annual mean (MWh)
             row = {"fleet": fleet_name, "scope": scope, "year": y, "residual_TWh": r.sum() / 1e6, "peak_GW": r.max() / 1e3,
-                   "ramp1h_GW": r.diff().abs().max() / 1e3, "ramp3h_GW": r.diff(3).abs().max() / 1e3,
+                   "ramp1h_GW": rv.diff().abs().max() / 1e3, "ramp3h_GW": rv.diff(3).abs().max() / 1e3,
                    "surplus_TWh": -r.clip(upper=0).sum() / 1e6}
             for d in [1, 3, 7, 14]:
                 row[f"deficit_{d}d_TWh"] = dd.rolling(d).sum().max() / 1e6
-            loc = r.set_axis(r.index + LOCAL)
+            loc = rv.set_axis(rv.index + LOCAL)
             within = loc.groupby(loc.index.normalize()).apply(lambda x: (x - x.mean()).cumsum().pipe(lambda c: c.max() - c.min()))
             row["storage_daily_GWh"] = within.max() / 1e3
             dl = dem[r.index].set_axis(r.index + LOCAL)

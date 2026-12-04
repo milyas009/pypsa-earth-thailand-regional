@@ -1,0 +1,3 @@
+network,fleet,battery_GWh,discharge_GW,charge_GW,storage_units_battery_count,duration_h,deficit_7d_TWh_mean,deficit_7d_TWh_min,deficit_7d_TWh_max,ratio_7d_mean,ratio_7d_min,ratio_7d_max,deficit_14d_TWh_mean,deficit_14d_TWh_min,deficit_14d_TWh_max,ratio_14d_mean,ratio_14d_min,ratio_14d_max
+results/REG2037_M0/scenarios/A_REG_PLAN_2037.nc,PDP,10.9318,4.4761,4.3857,0,2.4422,1.5423,1.4196,1.6236,141.0845,129.8594,148.5205,2.8803,2.6371,3.1234,263.4813,241.2315,285.7164
+results/REG2037_M0/scenarios/A_REG_CAP_2037.nc,LC-CAP,35.0647,9.2261,9.0397,0,3.8006,1.7283,1.6494,1.8608,49.2888,47.0387,53.0676,3.1114,2.7483,3.3979,88.7319,78.3779,96.9036
