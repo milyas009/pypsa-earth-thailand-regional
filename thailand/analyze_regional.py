@@ -75,7 +75,9 @@ def country_metrics(n):
     exp = n.links_t.p0[hydro_links].mul(w, axis=0).sum().sum()  # contracted hydro exports (priced); Hongsa unpriced
     # costs are annual in every weather year: PyPSA-Earth scales the 8,784 snapshot weights of 2020 to 8,760 h
     total = {"system_cost_bnEUR": n.objective / 1e9 if n.objective else float("nan"),
-             "system_cost_excl_Lao_payment_bnEUR": (n.objective - exp * LAO_EXPORT_PRICE) / 1e9,
+             # payment at each link's own contract price (55 EUR/MWh except in the price sensitivity S_LAOP*)
+             "system_cost_excl_Lao_payment_bnEUR": (n.objective - (n.links_t.p0[hydro_links].mul(w, axis=0).sum()
+                                                                   * n.links.loc[hydro_links, "marginal_cost"]).sum()) / 1e9,
              "Lao_IPP_export_TWh": exp / 1e6}
     return df, flows, total
 

@@ -201,3 +201,23 @@ if __name__ == "__main__":
             chg = "; ".join(f"{cty} {r} {ma.at[r, cty]:.1f} -> {ms.at[r, cty]:.1f}" for cty in ["TH", "MY"] for r in rows)
             print(f"  {wld} {t}: cost {c[(t, 28)]:.2f} -> {c[(t, 23)]:.2f} ({c[(t, 23)] - c[(t, 28)]:+.2f}, {100 * (c[(t, 23)] / c[(t, 28)] - 1):+.1f}%); {chg}; unserved {shed:.3f} TWh")
         print(f"  {wld} value of expanded trade: 28 GW {c[('ISO', 28)] - c[('REG', 28)]:.2f}, 23 GW {c[('ISO', 23)] - c[('REG', 23)]:.2f} bn EUR/yr")
+
+    print("Sensitivity: contract price of the Lao hydropower imports at 45 and 65 EUR/MWh instead of 55 (price-based dispatch, CAP)")
+    lp_rows = []
+    for y in ["2037", "2050"]:
+        for t in ["ISO", "REG"]:
+            row = []
+            for pr, name in [(45, f"S_LAOP45_{t}_CAP_{y}"), (55, f"A_{t}_CAP_{y}"), (65, f"S_LAOP65_{t}_CAP_{y}")]:
+                m, _, tot = country_metrics(net(name))  # cost without the payment at each link's own price
+                row.append((pr, tot["Lao_IPP_export_TWh"], tot["system_cost_excl_Lao_payment_bnEUR"], m.at["domestic_RE_share_pct", "TH"]))
+            mt = v(f"B_{t}_CAP_{y}", "REGION", "system_cost_excl_Lao_payment_bnEUR")
+            lp_rows += [{"year": y, "trade": t, "price_EURperMWh": pr, "contracted_lines_TWh": e, "regional_cost_excl_Lao_payment_bnEUR": c,
+                         "must_take_saving_bnEUR": c - mt, "Thai_domestic_RE_share_pct": re} for pr, e, c, re in row]
+            print(f"  {y} {t}: " + "; ".join(f"{pr} EUR/MWh: contracted lines {e:.1f} TWh, regional cost {c:.2f}, must-take saving {c - mt:.2f}, Thai RE {re:.1f}%"
+                                              for pr, e, c, re in row))
+        vt = {pr: country_metrics(net(n_iso))[2]["system_cost_excl_Lao_payment_bnEUR"] - country_metrics(net(n_reg))[2]["system_cost_excl_Lao_payment_bnEUR"]
+              for pr, n_iso, n_reg in [(45, f"S_LAOP45_ISO_CAP_{y}", f"S_LAOP45_REG_CAP_{y}"), (55, f"A_ISO_CAP_{y}", f"A_REG_CAP_{y}"),
+                                       (65, f"S_LAOP65_ISO_CAP_{y}", f"S_LAOP65_REG_CAP_{y}")]}
+        print(f"  {y} value of expanded trade (CAP): " + ", ".join(f"{pr} EUR/MWh {x:.2f}" for pr, x in vt.items()) + " bn EUR/yr")
+    pd.DataFrame(lp_rows).round(4).to_csv(ROOT / "results/REG2037_M0/scenarios/sensitivity_lao_price.csv", index=False)
+    print("  wrote results/REG2037_M0/scenarios/sensitivity_lao_price.csv")

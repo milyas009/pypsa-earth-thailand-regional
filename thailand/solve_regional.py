@@ -168,6 +168,11 @@ SCENARIOS = {
     **{f"S_MYG23_{t}_{w}_2050": dict(BASE, horizon="2050", cost_year="2050", limits=f"data/thailand/agg_p_nom_minmax_REG_{w}_2050.csv",
                                     trade=t, co2_cap=(w == "CAP"), my_gas_mw=23000.0)
        for t in ["ISO", "REG"] for w in ["PLAN", "CAP"]},
+    # sensitivity (P2 pre-submission review, 2026-12-04, user agreed): contract price of the Lao hydropower imports at 45 and
+    # 65 EUR/MWh instead of 55 (price-based dispatch, CAP world); must-take runs need no variant (dispatch is fixed)
+    **{f"S_LAOP{pr}_{t}_CAP_{y}": dict(BASE, **({} if y == "2037" else dict(horizon="2050", cost_year="2050", co2_cap=True)),
+                                       limits=f"data/thailand/agg_p_nom_minmax_REG_CAP_{y}.csv", trade=t, lao_price=float(pr))
+       for pr in [45, 65] for t in ["ISO", "REG"] for y in ["2037", "2050"]},
     # test of the planned 2050 capacities against the 19.1 Mt value (Chapter 6 of the thesis): PLAN world with the cap
     "TEST_ISO_PLAN_2050_CO2": dict(BASE, horizon="2050", cost_year="2050", limits="data/thailand/agg_p_nom_minmax_REG_PLAN_2050.csv",
                                    trade="ISO", co2_cap=True),
@@ -673,7 +678,7 @@ def fix_capacities(n, design):
     return out
 
 
-def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None, lao_hydro_gw=None, my_gas_mw=None):
+def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, calib=False, trade="BIL", co2_cap=False, must_take=False, dsm=0.0, weather=2022, fixed=None, security=None, lao_hydro_gw=None, my_gas_mw=None, lao_price=None):
     config = load_config(overlay)
     config["electricity"]["agg_p_nom_limits"]["file"] = limits
     opts = [] if calib or fixed else ["CCL"]
@@ -707,6 +712,10 @@ def solve(name, run, clusters, horizon, cost_year, limits, overlay, m1=True, cal
     else:
         if horizon == "2050":
             print("2050 setup:", apply_2050(n, run, "PLAN" if "PLAN" in limits else "CAP", lao_hydro_gw))
+        if lao_price is not None:
+            hyd = n.links.index[(n.links.carrier == "Lao IPP export") & ~n.links.index.str.contains("Hongsa")]
+            n.links.loc[hyd, "marginal_cost"] = lao_price
+            print(f"Lao contract price: {lao_price} EUR/MWh")
         if co2_cap:
             add_th_co2_cap(TH_CO2_CAP_2050_T)
             print(f"Thai power-sector CO2 cap: {TH_CO2_CAP_2050_T / 1e6} Mt")

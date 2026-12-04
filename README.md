@@ -29,7 +29,7 @@ contracts, weather years 2020, 2022 and 2025, and within-day demand flexibility 
 | `thailand/build_subregion_shapes.py` | subregion shapes for Peninsular Malaysia and Borneo with PyPSA-Earth's own functions |
 | `thailand/build_cutouts.py` | ERA5 cutouts month by month (`REG` extent covers the region) |
 | `thailand/make_tables_regional.py`, `thailand/make_figures_regional.py` | tables and figures of the paper |
-| `results/REG2037_M0/scenarios/` | result summaries (CSV) for all 26 runs and the 2022 calibration |
+| `results/REG2037_M0/scenarios/` | result summaries (CSV) for all 26 runs and the 2022 calibration; `sensitivity_lao_price.csv`: contract price of the Lao hydropower imports at 45, 55 and 65 EUR/MWh (runs `S_LAOP*`) |
 
 Solved networks and ERA5 cutouts (about 1.25 GB per year) are not included; they can be regenerated with the
 steps below.
