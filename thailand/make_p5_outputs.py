@@ -31,7 +31,7 @@ NAME = {"TH": "Thailand", "LA": "Lao PDR", "KH": "Cambodia", "MY": "Pen. Malaysi
 # validated palettes (dataviz reference palette, as in the P2 figures): categorical slots 1-3, ordinal blue ramp
 CAT = ["#2a78d6", "#eb6834", "#1baf7a"]
 TRADE = {"ISO": "#86b6ef", "BIL": "#2a78d6", "REG": "#104281"}
-TRADE_LABEL = {"ISO": "ISO (contracts only)", "BIL": "BIL (existing ties)", "REG": "REG (expanded corridors)"}
+TRADE_LABEL = {"ISO": "ISO (contracts only)", "BIL": "BIL (existing ties)", "REG": "REG (expanded ties)"}
 INK, MUTED, GRID, LAND = "#0b0b0b", "#52514e", "#e4e3df", "#f1f0ec"
 HALO = [pe.withStroke(linewidth=2.2, foreground="white")]
 
@@ -148,7 +148,7 @@ def tab_allocation():
     lines = [r"\begin{tabular}{@{}llrrrrr@{}}", r"\toprule",
              r" & & Gain before & \multicolumn{2}{c}{Equal sharing} & \multicolumn{2}{c}{Beneficiary pays} \\",
              r"\cmidrule(lr){4-5}\cmidrule(l){6-7}",
-             r"Case & Country & corridor cost & Cost & Net gain & Cost & Net gain \\", r"\midrule"]
+             r"Case & Country & cost of new ties & Cost & Net gain & Cost & Net gain \\", r"\midrule"]
     for j, (w, y) in enumerate([("CAP", "2037"), ("CAP", "2050"), ("PLAN", "2037"), ("PLAN", "2050")]):
         ch = change(f"A_BIL_{w}_{y}", f"A_REG_{w}_{y}")
         bp = beneficiary_pays(ch)
@@ -271,7 +271,9 @@ def fig1_map():
         ax.set_title(f"({'ab'[k]}) {y}", loc="left", fontsize=8)
     axes[0].plot([], [], color=CAT[1], lw=2.0, label="Dedicated export lines (contracted\nhydropower and Hongsa)")
     axes[0].plot([], [], color=CAT[0], lw=2.0, label="Grid-to-grid ties")
-    axes[0].legend(loc="lower left", fontsize=6.5, handlelength=1.6)
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, [x.replace("\n", " ") for x in l], loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0), fontsize=6.8,
+               handlelength=1.6)
     save(fig, "fig1_map")
 
 
