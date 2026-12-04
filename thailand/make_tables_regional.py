@@ -67,7 +67,7 @@ def scenarios_table():
         ("Limits", "PLAN", "Thailand: draft PDP2024 (2037) and draft PDP2026 (2050); neighbours: national plans"),
         ("", "CAP", "Thailand: least cost within published potentials; neighbours: published potentials"),
         ("Year", "2037, 2050", f"2050: demand, costs, retirements; Thai power-sector CO$_2$ $\\leq$ {sr.TH_CO2_CAP_2050_T / 1e6:.1f} Mt (CAP)"),
-        ("Lao exports", "price", f"contracted hydropower dispatched at {sr.LAO_EXPORT_PRICE:.0f} EUR/MWh"),
+        ("Lao exports", "price", f"contracted hydropower dispatched at {sr.LAO_EXPORT_PRICE:.0f} EUR/MWh (sensitivity 45 and 65)"),
         ("", "MT", f"must-take (take-or-pay): at least {sr.LAO_TAKE_OR_PAY_CF:.0%} of contracted capacity over the year".replace("%", r"\%")),
         ("Weather", "2022, 2020, 2025", "base year; dry year; wet year (ERA5; hydropower scaled to observed yield)"),
         ("DSM", "0, 5, 10\\%", "demand-side management: share of Thai demand that can be shifted within the day"),
@@ -76,7 +76,7 @@ def scenarios_table():
              r"Dimension & Value & Definition \\", r"\midrule"]
     lines += [f"{a} & {b} & {c} \\\\" for a, b, c in rows]
     lines += [r"\midrule", r"\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{12.6cm}@{}}{Runs: A core (ISO/BIL/REG $\times$ PLAN/CAP $\times$ 2037/2050) 12; "
-              r"B contract terms (MT, CAP) 6; C weather (ISO/REG, CAP 2037) 4; D DSM (REG, CAP) 4; sensitivities (ISO/REG, 2050) Lao hydropower 18 GW 4 and Malaysian gas 23 GW 4; emission cap test (PLAN, 2050) 1} \\",
+              r"B contract terms (MT, CAP) 6; C weather (ISO/REG, CAP 2037) 4; D DSM (REG, CAP) 4; sensitivities (ISO/REG) Lao hydropower 18 GW (2050) 4, Malaysian gas 23 GW (2050) 4 and contract price 45 and 65 EUR/MWh (CAP, 2037/2050) 8; emission cap test (PLAN, 2050) 1} \\",
               r"\bottomrule", r"\end{tabular}"]
     write("tab_scenarios", lines)
 
